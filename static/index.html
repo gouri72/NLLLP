@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f5ec">
+  <title>Akshar — Hindi NLP Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio.js" defer></script>
+</head>
+<body>
+<header class="header">
+  <a href="/" class="brand"><span class="mark" lang="hi">अ</span><span>akshar <small>HINDI NLP STUDIO</small></span></a>
+  <a class="source" href="https://github.com/gouri72/NLLLP">View source <span aria-hidden="true">↗</span></a>
+</header>
+<main class="shell">
+  <section class="hero" aria-labelledby="title">
+    <div>
+      <p class="eyebrow"><span></span> हिंदी भाषा प्रयोगशाला</p>
+      <h1 id="title">Hindi, word<br>by <em>word.</em></h1>
+      <p class="intro">Find the names in a sentence, see how its grammar works, or predict what comes next.</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <span class="art-grid"></span><span class="orbit one"></span><span class="orbit two"></span>
+      <span class="letter" lang="hi">अ</span><span class="spark">✦</span><span class="art-label" lang="hi">शब्द • भाषा • अर्थ</span>
+    </div>
+  </section>
+  <nav class="tasks" aria-label="Analysis task">
+    <button type="button" data-task="ner" aria-pressed="true"><span class="task-icon">◇</span><span><strong>Entity recognition</strong><small>People, places & organizations</small></span></button>
+    <button type="button" data-task="next" aria-pressed="false"><span class="task-icon">↗</span><span><strong>Next-word prediction</strong><small>Five candidate continuations</small></span></button>
+    <button type="button" data-task="pos" aria-pressed="false"><span class="task-icon">≋</span><span><strong>POS tagging</strong><small>Grammar labels for each token</small></span></button>
+  </nav>
+  <div class="workspace">
+    <form class="card editor" id="editor">
+      <div class="card-head"><h2><label for="input">Hindi text</label></h2><span class="counter" id="count"></span></div>
+      <textarea id="input" lang="hi" maxlength="1200" required aria-describedby="count" placeholder="यहाँ हिंदी लिखें…"></textarea>
+      <div class="examples"><span>Try an example</span><div id="examples"></div></div>
+      <div class="controls">
+        <label>Model <select id="model"></select></label>
+        <button type="submit" id="run">Analyze <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+    <section class="card output" aria-labelledby="result-title">
+      <div class="card-head"><h2 id="result-title">Analysis</h2><span id="status" role="status">Loading models</span></div>
+      <div id="result" aria-live="polite"></div>
+    </section>
+  </div>
+  <details class="card evaluation">
+    <summary>Model evaluation <span id="evaluation-model"></span></summary>
+    <div id="evaluation"></div>
+  </details>
+</main>
+<footer class="shell"><span>अक्षर <span aria-hidden="true">✦</span> Hindi NLP Studio</span><span>WikiANN Hindi · UD Hindi HDTB</span></footer>
+</body>
+</html>

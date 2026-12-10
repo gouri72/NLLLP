@@ -1,0 +1,23 @@
+{
+  "dataset": "UD Hindi HDTB r2.17",
+  "train_sentences": 13306,
+  "test_sentences": 1684,
+  "settings": {
+    "task": "next",
+    "model": "gru",
+    "train_limit": null,
+    "test_limit": null,
+    "epochs": 2,
+    "batch_size": 64,
+    "vocab_size": 2000,
+    "iterations": 60,
+    "threads": 2,
+    "seed": 42
+  },
+  "metrics": {
+    "perplexity": 60.90936995823286,
+    "top1": 0.2955122777307367,
+    "top5": 0.5073948631103584,
+    "tokens": 35430
+  }
+}
