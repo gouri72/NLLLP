@@ -1,7 +1,7 @@
 const examples = {
   ner: [
     ["अंतरिक्ष", "१५ अगस्त २०२३ को नरेंद्र मोदी ने नई दिल्ली में इसरो के वैज्ञानिकों से मुलाकात की।"],
-    ["खेल", "सचिन तेंदुलकर मुंबई में भारतीय क्रिकेट कंट्रोल बोर्ड के कार्यक्रम में शामिल हुए।"],
+    ["इतिहास", "महात्मा गांधी का जन्म गुजरात में हुआ था।"],
     ["समाचार", "रतन टाटा ने 12/03/2024 को दिल्ली में टाटा समूह के प्रतिनिधियों से मुलाकात की।"],
   ],
   next: [
@@ -10,7 +10,7 @@ const examples = {
     ["यात्रा", "हम कल सुबह"],
   ],
   pos: [
-    ["बगीचा", "छोटा बच्चा सुंदर बगीचे में धीरे-धीरे दौड़ रहा है।"],
+    ["सरकार", "भारत सरकार ने नई योजना शुरू की।"],
     ["किताब", "उसने बाजार से दो नई किताबें खरीदीं।"],
     ["बारिश", "अगर बारिश होगी तो हम घर पर रहेंगे।"],
   ],
@@ -109,7 +109,7 @@ function selectTask(nextTask) {
   }
   selection.replaceChildren();
   for (const item of catalog[task] || []) {
-    const option = new Option(names[item.id] + (item.ready ? "" : " · training required"), item.id);
+    const option = new Option(names[item.id] + (item.ready ? "" : ` · ${item.reason}`), item.id);
     option.disabled = !item.ready;
     selection.add(option);
   }
@@ -136,16 +136,16 @@ function badge(word, label, kind) {
 function showEntities(data) {
   const annotation = element("div", undefined, "annotation");
   annotation.lang = "hi";
-  let cursor = 0;
-  for (const span of data.entities) {
-    if (span.start > cursor) annotation.append(data.words.slice(cursor, span.start).join(" ") + " ");
-    const highlight = element("mark", span.text, "highlight");
-    highlight.dataset.kind = span.kind;
-    highlight.title = entityNames[span.kind];
-    annotation.append(highlight, " ");
-    cursor = span.end;
+  for (const segment of data.segments) {
+    if (!segment.kind) {
+      annotation.append(segment.text);
+      continue;
+    }
+    const highlight = element("mark", segment.text, "highlight");
+    highlight.dataset.kind = segment.kind;
+    highlight.title = entityNames[segment.kind];
+    annotation.append(highlight);
   }
-  annotation.append(data.words.slice(cursor).join(" "));
   result.append(annotation);
   if (!data.entities.length) {
     result.append(element("p", "No entities found in this passage.", "placeholder"));
@@ -163,7 +163,7 @@ function showPOS(data) {
   const list = element("div", undefined, "item-list");
   for (let i = 0; i < data.words.length; i++) {
     const tag = data.tags[i];
-    const item = badge(data.words[i], tag);
+    const item = badge(data.words[i], tag, tag);
     item.title = posNames[tag] || tag;
     item.querySelector("small").textContent = posNames[tag] || tag;
     list.append(item);

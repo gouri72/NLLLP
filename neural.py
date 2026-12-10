@@ -61,3 +61,14 @@ def transformer_batch(tokenizer, words, labels=None, label_ids=None):
                 targets[index, piece] = label_ids[labels[index][word_id]]
         batch["labels"] = targets
     return batch, first_pieces
+
+
+def transformer_states(model, batch, layer):
+    encoded = model.base_model(**batch, output_hidden_states=layer != -1)
+    return encoded.last_hidden_state if layer == -1 else encoded.hidden_states[layer]
+
+
+def transformer_logits(model, batch, layer):
+    if layer == -1:
+        return model(**batch).logits
+    return model.classifier(model.dropout(transformer_states(model, batch, layer)))

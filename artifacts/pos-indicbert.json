@@ -1,0 +1,24 @@
+{
+  "dataset": "UD Hindi HDTB r2.17",
+  "train_sentences": 1100,
+  "test_sentences": 1684,
+  "settings": {
+    "task": "pos",
+    "model": "indicbert",
+    "train_limit": 1100,
+    "test_limit": null,
+    "epochs": 2,
+    "batch_size": 32,
+    "vocab_size": 2000,
+    "iterations": 60,
+    "threads": 2,
+    "freeze_encoder": true,
+    "seed": 42
+  },
+  "metrics": {
+    "accuracy": 0.8453288173863958,
+    "precision": 0.7941063935542346,
+    "recall": 0.7003051039954765,
+    "f1": 0.7303613649068293
+  }
+}

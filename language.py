@@ -2,6 +2,12 @@
 from collections import Counter, defaultdict
 import unicodedata
 
+MODELS = {
+    "ner": ("crf", "indicbert", "muril", "mbert"),
+    "next": ("ngram", "lstm", "gru"),
+    "pos": ("crf", "bilstm", "indicbert"),
+}
+
 
 def tokenize(text):
     word = []

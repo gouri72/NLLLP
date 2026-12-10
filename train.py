@@ -13,14 +13,9 @@ from seqeval.metrics import precision_score, recall_score, f1_score
 from seqeval.scheme import IOB2
 
 from data_sources import ner_data, ud_data
-from language import fit_ngram, ngram_distribution, sentence_features, tokenize
+from language import MODELS, fit_ngram, ngram_distribution, sentence_features, tokenize
 
 ROOT = Path(__file__).resolve().parent / "artifacts"
-MODELS = {
-    "ner": ("crf", "indicbert", "muril", "mbert"),
-    "pos": ("crf", "bilstm", "indicbert"),
-    "next": ("ngram", "lstm", "gru"),
-}
 
 
 def tag_metrics(task, expected, predictions):
@@ -151,7 +146,7 @@ def train_recurrent(args, train, test, destination):
 def train_transformer(args, train, test, destination):
     import torch
     from transformers import AutoModelForTokenClassification, AutoTokenizer
-    from neural import ENCODERS, transformer_batch
+    from neural import ENCODERS, transformer_batch, transformer_logits, transformer_states
 
     torch.manual_seed(args.seed)
     torch.set_num_threads(args.threads)
@@ -164,32 +159,64 @@ def train_transformer(args, train, test, destination):
     model = AutoModelForTokenClassification.from_pretrained(
         ENCODERS[args.model], num_labels=len(labels), id2label=dict(enumerate(labels)), label2id=label_ids
     ).to(device)
-    if args.freeze_encoder:
-        model.base_model.requires_grad_(False)
-    optimizer = torch.optim.AdamW(
-        (parameter for parameter in model.parameters() if parameter.requires_grad),
-        lr=0.003 if args.freeze_encoder else 3e-5,
-    )
-    for epoch in range(args.epochs):
-        model.train()
+    weights = None
+    if args.balance_tags:
+        frequencies = Counter(tag for _, tags in train for tag in tags)
+        weights = torch.tensor([1 / math.sqrt(frequencies[label]) for label in labels], device=device)
+    criterion = torch.nn.CrossEntropyLoss(weight=weights)
+    if args.freeze_encoder and (args.balance_tags or args.encoder_layer != -1):
+        model.eval()
+        embeddings, targets = [], []
+        with torch.no_grad():
+            for start in range(0, len(train), args.batch_size):
+                words, tags = zip(*train[start:start + args.batch_size])
+                batch, _ = transformer_batch(tokenizer, list(words), list(tags), label_ids)
+                gold = batch.pop("labels")
+                hidden = transformer_states(model, batch.to(device), args.encoder_layer)
+                mask = gold.ne(-100)
+                embeddings.append(hidden[mask.to(device)].cpu())
+                targets.append(gold[mask])
+        embeddings, targets = torch.cat(embeddings), torch.cat(targets)
+        optimizer = torch.optim.AdamW(model.classifier.parameters(), lr=0.001)
+        for epoch in range(args.epochs):
+            model.classifier.train()
+            model.dropout.train()
+            # These batches contain individual tokens after contextual encoding.
+            for indices in torch.randperm(len(targets)).split(args.batch_size * 8):
+                optimizer.zero_grad()
+                logits = model.classifier(model.dropout(embeddings[indices].to(device)))
+                criterion(logits, targets[indices].to(device)).backward()
+                optimizer.step()
+            print(f"Finished epoch {epoch + 1}/{args.epochs}", flush=True)
+    else:
         if args.freeze_encoder:
-            model.base_model.eval()
-        order = torch.randperm(len(train)).tolist()
-        for start in range(0, len(order), args.batch_size):
-            words, tags = zip(*(train[index] for index in order[start:start + args.batch_size]))
-            batch, _ = transformer_batch(tokenizer, list(words), list(tags), label_ids)
-            optimizer.zero_grad()
-            model(**batch.to(device)).loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            optimizer.step()
-        print(f"Finished epoch {epoch + 1}/{args.epochs}", flush=True)
+            model.base_model.requires_grad_(False)
+        optimizer = torch.optim.AdamW(
+            (parameter for parameter in model.parameters() if parameter.requires_grad),
+            lr=0.003 if args.freeze_encoder else 3e-5,
+        )
+        for epoch in range(args.epochs):
+            model.train()
+            if args.freeze_encoder:
+                model.base_model.eval()
+            order = torch.randperm(len(train)).tolist()
+            for start in range(0, len(order), args.batch_size):
+                words, tags = zip(*(train[index] for index in order[start:start + args.batch_size]))
+                batch, _ = transformer_batch(tokenizer, list(words), list(tags), label_ids)
+                gold = batch.pop("labels").to(device)
+                optimizer.zero_grad()
+                output = model(**batch.to(device)).logits
+                criterion(output.flatten(0, 1), gold.flatten()).backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                optimizer.step()
+            print(f"Finished epoch {epoch + 1}/{args.epochs}", flush=True)
     model.eval()
     expected, predicted = [], []
     with torch.inference_mode():
         for start in range(0, len(test), args.batch_size):
             words, tags = zip(*test[start:start + args.batch_size])
             batch, positions = transformer_batch(tokenizer, list(words))
-            output = model(**batch.to(device)).logits.argmax(-1).tolist()
+            output = transformer_logits(model, batch.to(device), args.encoder_layer).argmax(-1).tolist()
             for row, gold, indices in zip(output, tags, positions):
                 expected.append([gold[word] for _, word in indices])
                 predicted.append([labels[row[piece]] for piece, _ in indices])
@@ -198,6 +225,7 @@ def train_transformer(args, train, test, destination):
             "state": model.classifier.cpu().state_dict(),
             "labels": labels,
             "revision": model.config._commit_hash,
+            "layer": args.encoder_layer,
         }, destination.with_suffix(".head.pt"))
     else:
         model.save_pretrained(destination)
@@ -216,12 +244,18 @@ def main():
     parser.add_argument("--vocab-size", type=int, default=2000)
     parser.add_argument("--iterations", type=int, default=60)
     parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--encoder-layer", type=int, default=-1, help="Hidden layer used for a frozen encoder head")
+    parser.add_argument("--balance-tags", action="store_true", help="Weight rare NER classes during transformer training")
     parser.add_argument("--freeze-encoder", action="store_true", help="Train and save only the transformer classifier head")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--corpus", type=Path, help="Optional UTF-8 next-word corpus, one sentence per line")
     args = parser.parse_args()
     if args.model not in MODELS[args.task]:
         parser.error(f"Choose one of {', '.join(MODELS[args.task])} for {args.task}")
+    if args.encoder_layer != -1 and (not args.freeze_encoder or args.model not in ("muril", "mbert", "indicbert")):
+        parser.error("--encoder-layer requires a frozen transformer")
+    if args.balance_tags and (args.task != "ner" or args.model == "crf"):
+        parser.error("--balance-tags applies to NER transformers")
     if args.corpus and args.task != "next":
         parser.error("--corpus is only available for next-word training")
     if any(value is not None and value < 1 for value in (

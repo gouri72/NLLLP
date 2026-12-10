@@ -1,6 +1,8 @@
 """Fetch original public corpora on demand and preserve their published splits."""
 import json
 from pathlib import Path
+from shutil import copyfileobj
+from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
 
 import pyarrow.parquet as parquet
@@ -15,11 +17,16 @@ def fetch(url, filename):
     destination = ROOT / "data" / filename
     if not destination.exists():
         destination.parent.mkdir(exist_ok=True)
-        with urlopen(url, timeout=90) as response:
-            content = response.read()
-        temporary = destination.with_suffix(".tmp")
-        temporary.write_bytes(content)
-        temporary.replace(destination)
+        with NamedTemporaryFile(dir=destination.parent, delete=False) as file:
+            temporary = Path(file.name)
+            try:
+                with urlopen(url, timeout=90) as response:
+                    copyfileobj(response, file)
+                file.close()
+                temporary.replace(destination)
+            finally:
+                file.close()
+                temporary.unlink(missing_ok=True)
     return destination
 
 
