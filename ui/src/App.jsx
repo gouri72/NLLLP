@@ -27,6 +27,7 @@ export default function App() {
   const [reportOpen, setReportOpen] = useState(false);
 
   useEffect(() => {
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
     const observers = [];
     SECTION_MAP.forEach(({ id, step, nav }) => {
       const el = document.getElementById(id);
@@ -55,18 +56,19 @@ export default function App() {
     }
   };
 
-  if (new URLSearchParams(window.location.search).has("studio")) return <div className="relative min-h-screen"><SilkWaveBackdrop /><Studio /></div>;
+  const studio = new URLSearchParams(window.location.search).has("studio");
 
   return (
     <div className="relative min-h-screen">
       <SilkWaveBackdrop />
 
       <Navbar
-        activeNav={activeNav}
-        onNavigate={(nav, target) => scrollToSection(nav, target)}
+        activeNav={studio ? 'studio' : activeNav}
+        onNavigate={(nav, target) => studio ? window.location.assign("/#" + target) : scrollToSection(nav, target)}
         onOpenReport={() => setReportOpen(true)}
       />
 
+      {studio ? <Studio /> : <>
       <VerticalStepper
         activeStep={activeStep}
         onSelectStep={(nav, id, step) => scrollToSection(nav, id, step)}
@@ -104,6 +106,7 @@ export default function App() {
 
         <InsightsSection summary={corpusData.summary} onOpenReport={() => setReportOpen(true)} />
       </main>
+      </>}
 
       <ReportModal
         open={reportOpen}
