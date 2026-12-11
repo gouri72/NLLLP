@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { ArrowUpRight, ScanText, Sparkles, Tags } from 'lucide-react';
+import useHindiVoice from './useHindiVoice';
+import { Mic, Volume2, ArrowUpRight, ScanText, Sparkles, Tags } from 'lucide-react';
 
 const icons = { ner: ScanText, next: Sparkles, pos: Tags };
 const captions = { ner: 'Find named entities', next: 'Predict a continuation', pos: 'Identify parts of speech' };
@@ -18,6 +19,10 @@ export default function Studio() {
   const [data, setData] = useState(null);
   const [message, setMessage] = useState('Loading models…');
   const [busy, setBusy] = useState(false);
+  const voice = useHindiVoice();
+  const spokenResult = data?.predictions?.map(p => p.word).join('। ')
+    || data?.tags?.map((tag, i) => data.words[i] + ', ' + tag).join('। ')
+    || data?.segments?.map(s => s.kind ? s.text + ', ' + s.kind + '। ' : s.text).join('');
   const request = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -68,18 +73,23 @@ export default function Studio() {
     <div role="group" aria-label="Analysis tool" className="mb-5 grid gap-2 sm:grid-cols-3">{Object.entries(tasks).map(([id, [label, example]]) => {
       const Icon = icons[id];
       return <button key={id} aria-pressed={task===id} className={'flex items-center gap-3 rounded-2xl border p-4 text-left transition '+(task===id?'border-[#4c1d95] bg-[#4c1d95] text-white shadow-lg':'border-violet-100 bg-white/80 hover:border-violet-300')} onClick={()=>{
-        reset(); setTask(id); setText(example); setModel(catalog[id]?.find(m=>m.ready)?.id || '');
+        voice.clear(); reset(); setTask(id); setText(example); setModel(catalog[id]?.find(m=>m.ready)?.id || '');
       }}><Icon size={20}/><span><strong className="block">{label}</strong><small>{captions[id]}</small></span></button>;
     })}</div>
     <section className="grid overflow-hidden rounded-3xl border border-white bg-white/80 shadow-[0_18px_60px_-30px_#4c1d9566] backdrop-blur-xl md:grid-cols-2"><div className="min-w-0 p-5 md:p-8">
-      <label className="block font-serif-display text-2xl">Hindi text<textarea lang="hi" maxLength={1200} className="mt-3 block min-h-32 w-full rounded-xl border border-violet-200 bg-white p-4 font-devanagari text-xl" value={text} onChange={e=>{reset();setText(e.target.value);}} /></label>
-      <div className="my-4 flex flex-wrap items-center gap-4"><label>Model <select className="max-w-full rounded-lg border p-2 text-sm" value={model} onChange={e=>{reset();setModel(e.target.value);}}>
+      <label className="block font-serif-display text-2xl">Hindi text<textarea lang="hi" maxLength={1200} className="mt-3 block min-h-32 w-full rounded-xl border border-violet-200 bg-white p-4 font-devanagari text-xl" value={text} onChange={e=>{voice.clear();reset();setText(e.target.value);}} /></label>
+      <button type="button" aria-pressed={voice.listening} disabled={!voice.canDictate} className="mt-3 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white px-4 py-2 text-sm text-violet-800 disabled:opacity-50" onClick={() => voice.dictate(text === tasks[task][1] ? '' : text, value => { reset(); setText(value); })}>
+        <Mic size={16}/>{voice.listening ? 'Stop dictation' : 'Dictate in Hindi'}
+      </button>
+      <p role="status" className="mt-2 text-xs text-[#64647a]">{voice.notice || (voice.listening ? 'Listening in Hindi…' : !voice.canDictate ? 'For dictation, use a speech-enabled browser on localhost or HTTPS.' : 'Speak to enter Hindi text. Your browser may use an online speech service.')}</p>
+      <div className="my-4 flex flex-wrap items-center gap-4"><label>Model <select className="max-w-full rounded-lg border p-2 text-sm" value={model} onChange={e=>{voice.clear();reset();setModel(e.target.value);}}>
         {(catalog[task] || []).map(m=><option key={m.id} disabled={!m.ready} value={m.id}>{m.id}{m.ready?'':' · '+m.reason}</option>)}
-      </select></label><button className="rounded-full bg-violet-800 px-6 py-2 text-white disabled:opacity-50" disabled={!model || !text.trim() || busy} onClick={()=>analyze(text)}>Analyze</button></div>
+      </select></label><button className="rounded-full bg-violet-800 px-6 py-2 text-white disabled:opacity-50" disabled={!model || !text.trim() || busy} onClick={()=>{voice.clear();analyze(text);}}>Analyze</button></div>
       </div><div className="min-w-0 border-t border-violet-100 bg-violet-50/65 p-5 md:border-l md:border-t-0 md:p-8" aria-live="polite"><h2 className="mb-4 font-serif-display text-2xl">Analysis results</h2>{!busy && !message && !data && <p className="text-sm text-[#64647a]">Run the analysis to see {task === "next" ? "suggested next words" : task === "pos" ? "each word’s grammatical role" : "the entities in your sentence"} here.</p>}{busy?'Analyzing…':message}
         {data?.segments && <p lang="hi" className="text-xl leading-loose">{data.segments.map((s,i)=>s.kind?<mark key={i} title={s.kind} className="rounded bg-violet-100 px-1">{s.text}<small> {s.kind}</small></mark>:s.text)}</p>}
         {data?.tags && <div className="flex flex-wrap gap-2">{data.words.map((w,i)=><span key={i} className="rounded-lg bg-violet-50 p-2">{w} <small>{data.tags[i]}</small></span>)}</div>}
-        {data?.predictions?.map(p=><button className="m-1 rounded-xl bg-violet-100 p-2" key={p.word} onClick={()=>{const value=text.trimEnd()+' '+p.word;if(value.length<=1200){setText(value);analyze(value);}}}>{p.word} · {(p.probability*100).toFixed(1)}%</button>)}
+        {data?.predictions?.map(p=><button className="m-1 rounded-xl bg-violet-100 p-2" key={p.word} onClick={()=>{const value=text.trimEnd()+' '+p.word;if(value.length<=1200){voice.clear();setText(value);analyze(value);}}}>{p.word} · {(p.probability*100).toFixed(1)}%</button>)}
+        {spokenResult && <button type="button" disabled={!voice.canRead} className="mt-4 flex items-center gap-2 rounded-full border border-violet-200 bg-white px-4 py-2 text-sm text-violet-800 disabled:opacity-50" onClick={() => voice.read(spokenResult)}><Volume2 size={16}/>{voice.speaking ? 'Stop playback' : voice.canRead ? 'Read results aloud' : 'Playback unavailable'}</button>}
       </div>
     </section><a className="mt-6 inline-block text-violet-700" href="/studio.html">Keyboard &amp; model evaluation <ArrowUpRight className="inline" size={16}/></a>
   </main>;
