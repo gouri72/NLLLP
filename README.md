@@ -1,4 +1,6 @@
-# अक्षर · Akshar Hindi NLP Studio
+# शब्ददर्पण · Hindi Corpus Dashboard and NLP Studio
+
+Open the homepage to explore the ShabdDarpan corpus dashboard from the NLP repository. Choose **NLP Studio** in the header to use the live models. The bundled React build runs on the same FastAPI server. See [the corpus guide](CORPUS.md) for Phase 1 analysis and artifact generation. To rebuild the frontend, run `npm ci` and `npm run build` inside `ui/`; then copy the contents of `ui/dist/` into `static/`.
 
 A local web app for exploring Hindi named entities, probable next words, and parts of speech. Switch models in one workspace, try the built-in Hindi examples, or paste your own text. Each trained model has an evaluation panel with measurements from its held-out test set. The interface and Hindi fonts are bundled for local use.
 

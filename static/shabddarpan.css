@@ -1,0 +1,14 @@
+:root {
+  --paper: #faf9fc;
+  --ink: #18182f;
+  --muted: #64647a;
+  --white: #fff;
+  --line: #e2dfee;
+  --rust: #6d28d9;
+}
+body { background: radial-gradient(ellipse at 80% 8%, #ede6fa, transparent 55%), var(--paper); }
+.art { background: linear-gradient(140deg, #ede6fa, #b296e8); }
+.letter, .spark, .art-label { color: #4c1d95; }
+.tasks button, textarea, select, .annotation { background: #f6f3fa; }
+.tasks button[aria-pressed=true], #examples button:hover, .prediction button { background: #ebe2fa; }
+#run:hover { background: #4c1d95; }

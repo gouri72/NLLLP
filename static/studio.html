@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#05040a" />
+    <title>Akshar — Hindi NLP Studio</title>
+    <link rel="stylesheet" href="/studio.css" />
+    <script src="/studio.js" defer></script>
+  <link rel="stylesheet" href="/shabddarpan.css" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"></div>
+
+    <div class="page-layer">
+      <header class="header glass">
+        <a href="/" title="Back to ShabdDarpan" class="brand">
+          <span class="mark" lang="hi">अ</span>
+          <span class="brand-text">
+            <strong>akshar</strong>
+            <small>HINDI NLP STUDIO</small>
+          </span>
+        </a>
+
+        <div class="header-pills" aria-hidden="true">
+          <span class="ek-pill pill-violet">NER</span>
+          <span class="ek-pill pill-lime">Next-Word</span>
+          <span class="ek-pill pill-muted">POS Tagging</span>
+        </div>
+
+        <a class="source" href="/" target="_blank" rel="noreferrer">
+          <span>Corpus overview</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </header>
+
+      <main class="shell">
+        <section class="hero glass-strong" aria-labelledby="title">
+          <svg class="hero-emblem" viewBox="0 0 280 280" aria-hidden="true">
+            <defs>
+              <linearGradient id="ekOrb" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#c4b0ff" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="#8b6cf0" stop-opacity="0.04" />
+              </linearGradient>
+            </defs>
+            <circle cx="140" cy="140" r="118" fill="none" stroke="url(#ekOrb)" stroke-width="1.5" />
+            <circle cx="140" cy="140" r="84" fill="none" stroke="url(#ekOrb)" stroke-width="1" stroke-dasharray="5 6" />
+            <text x="140" y="168" text-anchor="middle" fill="url(#ekOrb)" font-size="112" font-weight="600" lang="hi">अ</text>
+          </svg>
+
+          <div class="hero-copy">
+            <p class="eyebrow ek-pill pill-violet" lang="hi">
+              <span class="status-dot dot-purple" aria-hidden="true"></span>
+              हिंदी भाषा प्रयोगशाला
+            </p>
+            <h1 id="title">A closer look at <em>Hindi.</em></h1>
+            <p class="intro">
+              Inspect named entities, part-of-speech syntax, and next-word probabilities in a translucent studio built for local Devanagari inference.
+            </p>
+            <div class="hero-actions">
+              <a class="ek-btn launch" href="#workspace">
+                <span>Open the studio</span>
+                <span aria-hidden="true">↘</span>
+              </a>
+              <span class="ek-pill pill-lime">8 trained checkpoints</span>
+            </div>
+          </div>
+
+          <div class="hero-kpis" aria-hidden="true">
+            <div class="kpi-card glass-strong">
+              <div class="kpi-top">
+                <span class="kpi-label">Entity Recognition</span>
+                <span class="ek-pill pill-lime">CRF Best</span>
+              </div>
+              <strong class="kpi-value tabular-nums">84.4%</strong>
+              <span class="kpi-sub">Strict WikiANN entity-span F1</span>
+            </div>
+
+            <div class="kpi-card glass">
+              <div class="kpi-top">
+                <span class="kpi-label">POS Tagging</span>
+                <span class="ek-pill pill-violet">HDTB</span>
+              </div>
+              <strong class="kpi-value kpi-lime tabular-nums">95.8%</strong>
+              <span class="kpi-sub">Token-level Universal POS accuracy</span>
+            </div>
+
+            <div class="kpi-card glass kpi-wide">
+              <div class="kpi-wide-row">
+                <div>
+                  <span class="kpi-label">Next-Word Continuation</span>
+                  <span class="kpi-sub">Top-5 N-gram &amp; recurrent prediction</span>
+                </div>
+                <strong class="kpi-value-sm tabular-nums">55.8% <small>Top-5</small></strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="studio-section" id="workspace" aria-label="NLP Workspace">
+          <nav class="tasks" aria-label="Analysis task">
+            <button type="button" class="glass elektra-glass-hover" data-task="ner" aria-pressed="true">
+              <span class="task-icon" aria-hidden="true">◇</span>
+              <span class="task-copy">
+                <strong>Entity recognition</strong>
+                <small>People, places &amp; organizations</small>
+              </span>
+              <span class="task-pill ek-pill" aria-hidden="true">Active</span>
+            </button>
+            <button type="button" class="glass elektra-glass-hover" data-task="next" aria-pressed="false">
+              <span class="task-icon" aria-hidden="true">↗︎</span>
+              <span class="task-copy">
+                <strong>Next-word prediction</strong>
+                <small>Five candidate continuations</small>
+              </span>
+              <span class="task-pill ek-pill" aria-hidden="true">Select</span>
+            </button>
+            <button type="button" class="glass elektra-glass-hover" data-task="pos" aria-pressed="false">
+              <span class="task-icon" aria-hidden="true">≋</span>
+              <span class="task-copy">
+                <strong>POS tagging</strong>
+                <small>Grammar labels for each token</small>
+              </span>
+              <span class="task-pill ek-pill" aria-hidden="true">Select</span>
+            </button>
+          </nav>
+
+          <div class="workspace">
+            <form class="card glass editor" id="editor">
+              <div class="card-head">
+                <div class="card-title-group">
+                  <h2><label for="input">Hindi text</label></h2>
+                  <span class="card-subtitle">Type, paste, or select a sample passage</span>
+                </div>
+                <span class="counter ek-pill pill-muted tabular-nums" id="count"></span>
+              </div>
+
+              <div class="input-frame ek-input">
+                <span class="input-label">Input</span>
+                <textarea
+                  id="input"
+                  lang="hi"
+                  maxlength="1200"
+                  required
+                  aria-describedby="count"
+                  placeholder="यहाँ हिंदी लिखें…"
+                ></textarea>
+                <button type="button" id="clear-input" class="clear-btn" aria-label="Clear text" title="Clear text">×</button>
+              </div>
+
+              <div class="examples">
+                <span class="section-label">Try an example</span>
+                <div id="examples" class="segmented-group"></div>
+              </div>
+
+              <details class="keyboard">
+                <summary>
+                  <span>Hindi virtual keyboard</span>
+                  <span class="summary-hint">Insert Devanagari characters</span>
+                </summary>
+                <div class="keys" id="keys" role="group" aria-label="Hindi keyboard"></div>
+              </details>
+
+              <div class="controls">
+                <label class="model-field">
+                  <span>Model architecture</span>
+                  <select id="model" class="ek-input"></select>
+                </label>
+                <button type="submit" id="run" class="ek-btn">
+                  <span>Analyze</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </form>
+
+            <section class="card glass output" aria-labelledby="result-title">
+              <div class="card-head">
+                <div class="card-title-group">
+                  <h2 id="result-title">Analysis</h2>
+                  <span class="card-subtitle">Model output &amp; token breakdown</span>
+                </div>
+                <span id="status" class="status-badge" role="status">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  <span class="status-text">Loading models</span>
+                </span>
+              </div>
+              <div id="result" aria-live="polite"></div>
+            </section>
+          </div>
+
+          <details class="card glass evaluation" open>
+            <summary>
+              <span class="eval-heading">
+                <span class="eval-icon" aria-hidden="true">◈</span>
+                <span>Model evaluation</span>
+              </span>
+              <span class="eval-right">
+                <span id="evaluation-model" class="ek-pill pill-violet"></span>
+                <span class="eval-chevron" aria-hidden="true">▾</span>
+              </span>
+            </summary>
+            <div id="evaluation"></div>
+          </details>
+        </section>
+      </main>
+
+      <footer class="shell footer">
+        <span>अक्षर <span aria-hidden="true">✦</span> Hindi NLP Studio</span>
+        <span>WikiANN Hindi · UD Hindi HDTB</span>
+      </footer>
+    </div>
+  </body>
+</html>

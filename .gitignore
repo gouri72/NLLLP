@@ -12,3 +12,28 @@ artifacts/*
 !artifacts/pos-bilstm.pt
 !artifacts/*.head.pt
 !artifacts/*.json
+# Python virtual environment
+venv/
+__pycache__/
+*.pyc
+
+# Large raw/cleaned corpus text dumps & multi-megabyte frequency tables
+artifacts/*.txt
+artifacts/*.jsonl
+artifacts/raw_frequency.csv
+artifacts/clean_frequency.csv
+
+# Node / Vite UI build outputs and dependencies
+ui/node_modules/
+ui/dist/
+ui/.vite/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+
+!artifacts/*.csv
+!artifacts/*.png
+!artifacts/report.md
+artifacts/raw_frequency.csv
+artifacts/clean_frequency.csv
