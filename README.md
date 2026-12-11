@@ -2,21 +2,53 @@
 
 A local web app for exploring Hindi named entities, probable next words, and parts of speech. Switch models in one workspace, try the built-in Hindi examples, or paste your own text. Each trained model has an evaluation panel with measurements from its held-out test set. The interface and Hindi fonts are bundled for local use.
 
-## Run on Windows
+## Run the complete studio
 
-Install Python 3.11 or 3.12 and Git. Open PowerShell and run the following commands. A CPU is sufficient for inference and baseline training.
+Install Git and Python 3.11 or 3.12. Run the commands from the repository root after cloning. The included checkpoints let you start the UI and use the models without retraining.
+
+### Windows PowerShell
+
+The PowerShell function below runs commands with this project's virtual environment. Run the function again in any new terminal that needs the `akshar` command.
 
 ```powershell
 git clone https://github.com/gouri72/NLLLP.git
 cd NLLLP
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-.\.venv\Scripts\python.exe -m pip install "transformers>=4.51,<5" sentencepiece
-.\.venv\Scripts\python.exe -m uvicorn app:app
+py -3.12 -m venv .venv
+function akshar { & .\.venv\Scripts\python.exe @args }
+akshar -m pip install "torch>=2.6,<3" --index-url https://download.pytorch.org/whl/cpu
+akshar -m pip install -r requirements-neural.txt
+akshar -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). On macOS and Linux, use `python3 -m venv .venv` and replace `.\.venv\Scripts\python.exe` with `.venv/bin/python`. For the CRFs and N-gram alone, install only `requirements.txt`.
+If you installed Python 3.11, use `py -3.11 -m venv .venv` in the third line.
+
+### macOS or Linux
+
+```bash
+git clone https://github.com/gouri72/NLLLP.git
+cd NLLLP
+python3.12 -m venv .venv
+akshar() { .venv/bin/python "$@"; }
+```
+
+Run this additional command on Linux for the CPU build of PyTorch.
+
+```bash
+akshar -m pip install "torch>=2.6,<3" --index-url https://download.pytorch.org/whl/cpu
+```
+
+Then run these commands on either macOS or Linux. Use `python3.11` in the setup block if that is your installed version.
+
+```bash
+akshar -m pip install -r requirements-neural.txt
+akshar -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+### Open and use the app
+
+Keep Uvicorn running and open [the studio](http://127.0.0.1:8000). FastAPI serves the frontend and the inference API on the same port. Choose **Entity recognition**, **Next-word prediction**, or **POS tagging**, then select a model and click **Analyze**. Expand **Model evaluation** to see the selected model's test scores. Use **Ctrl+C** in the server terminal to stop it.
+
+The bundled CRF, N-gram, LSTM, GRU, and BiLSTM checkpoints run locally once dependencies are installed. IndicBERT v2, MuRIL, and multilingual BERT need internet on first use to download their base encoders if the files are missing from the Hugging Face cache. No API key is required.
 
 ## Tasks and evaluation
 
@@ -47,27 +79,52 @@ Source corpus files are cached under `data/`. Training uses the published train 
 
 ## Reproduce training
 
-With the dependencies installed, use the virtual environment's Python for the commands below. Run them from the repository root.
+Run these commands from the repository root using the `akshar` function from your setup section. Stop the server first if it is running. Each command trains one model, evaluates it on the test partition, and writes its checkpoint and JSON metrics under `artifacts/`, replacing that model's included files. Datasets are downloaded automatically on the first training run.
 
 ```text
-python train.py ner crf
-python train.py next ngram
-python train.py next lstm --batch-size 64 --threads 2 --epochs 2
-python train.py next gru --batch-size 64 --threads 2 --epochs 2
-python train.py pos crf
-python train.py pos bilstm --batch-size 64 --threads 2
-python train.py ner indicbert --freeze-encoder --train-limit 1100 --batch-size 32 --threads 2 --epochs 2
-python train.py ner muril --freeze-encoder --balance-tags --encoder-layer=-2 --train-limit 1100 --batch-size 32 --threads 3 --epochs 8
-python train.py ner mbert --freeze-encoder --train-limit 1100 --batch-size 32 --threads 2 --epochs 2
-python train.py pos indicbert --freeze-encoder --train-limit 1100 --batch-size 32 --threads 2 --epochs 2
+akshar train.py ner crf
+akshar train.py next ngram
+akshar train.py next lstm --batch-size 64 --threads 2 --epochs 2
+akshar train.py next gru --batch-size 64 --threads 2 --epochs 2
+akshar train.py pos crf
+akshar train.py pos bilstm --batch-size 64 --threads 2
+akshar train.py ner indicbert --freeze-encoder --train-limit 1100 --batch-size 32 --threads 2 --epochs 2
+akshar train.py ner muril --freeze-encoder --balance-tags --encoder-layer=-2 --train-limit 1100 --batch-size 32 --threads 3 --epochs 8
+akshar train.py ner mbert --freeze-encoder --train-limit 1100 --batch-size 32 --threads 2 --epochs 2
+akshar train.py pos indicbert --freeze-encoder --train-limit 1100 --batch-size 32 --threads 2 --epochs 2
 ```
 
 Transformer training downloads the public base encoder. These benchmark heads use reduced training partitions, so their scores are comparisons of the shipped configurations. `--freeze-encoder` trains and saves a compact classification head. Its first inference also needs the matching encoder in the local Hugging Face cache or an internet connection to retrieve it. Omit the flag to fine-tune and save the full model. Use smaller `--train-limit` and `--test-limit` values for a quick run. Restart the server after replacing a trained model. Load only trusted project checkpoints.
 
-For Phase 1 corpus reuse, pass `--corpus path/to/sentences.txt` to any next-word training command. Use UTF-8 text with one sentence per line. The trainer deduplicates sentences and uses a seeded 90/10 train/test split.
+For Phase 1 corpus reuse, pass `--corpus` to any next-word training command, for example `akshar train.py next ngram --corpus ./sentences.txt`. Use UTF-8 text with one sentence per line. The trainer deduplicates sentences and uses a seeded 90/10 train/test split.
 
-## API
+## Test the API
 
-- `GET /api/models` lists model readiness and available evaluation reports.
-- `POST /api/analyze/{task}` accepts a JSON body such as `{"text":"भारत सरकार ने","model":"ngram"}`. Task values are `ner`, `next`, and `pos`.
-- Interactive API documentation is at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+Keep Uvicorn running and open a second terminal. To test without typing commands, use [interactive API docs](http://127.0.0.1:8000/docs). `GET /api/models` lists checkpoints and evaluation reports. The three analysis routes take a JSON object with `text` and `model`.
+
+### Windows PowerShell
+
+```powershell
+$base = 'http://127.0.0.1:8000'
+Invoke-RestMethod "$base/api/models" | ConvertTo-Json -Depth 8
+
+function Invoke-AksharAnalysis($task, $model, $text) {
+    $body = @{ model = $model; text = $text } | ConvertTo-Json -Compress
+    Invoke-RestMethod "$base/api/analyze/$task" -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) |
+        ConvertTo-Json -Depth 8
+}
+
+Invoke-AksharAnalysis 'ner' 'crf' 'महात्मा गांधी का जन्म गुजरात में हुआ था।'
+Invoke-AksharAnalysis 'next' 'ngram' 'भारत सरकार ने'
+Invoke-AksharAnalysis 'pos' 'crf' 'भारत सरकार ने नई योजना शुरू की।'
+```
+
+### macOS or Linux
+
+```bash
+base=http://127.0.0.1:8000
+curl -fsS "$base/api/models"
+curl -fsS "$base/api/analyze/ner" -H 'Content-Type: application/json' -d '{"model":"crf","text":"महात्मा गांधी का जन्म गुजरात में हुआ था।"}'
+curl -fsS "$base/api/analyze/next" -H 'Content-Type: application/json' -d '{"model":"ngram","text":"भारत सरकार ने"}'
+curl -fsS "$base/api/analyze/pos" -H 'Content-Type: application/json' -d '{"model":"crf","text":"भारत सरकार ने नई योजना शुरू की।"}'
+```
