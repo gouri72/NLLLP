@@ -61,6 +61,84 @@ function updateCount() {
     !input.value.trim() || Boolean(pending);
 }
 
+function renderWaffle(metrics) {
+  const available = Object.keys(metrics).filter((metric) =>
+    metricNames[metric] && metric !== "perplexity" && metrics[metric] >= 0 && metrics[metric] <= 1
+  );
+  if (!available.length) return document.createDocumentFragment();
+
+  const panel = element("div", undefined, "score-chart");
+  const waffle = element("div", undefined, "waffle");
+  waffle.setAttribute("aria-hidden", "true");
+  const legend = element("div", undefined, "chart-legend");
+  const metricSelect = element("select");
+  metricSelect.setAttribute("aria-label", "Waffle chart metric");
+  for (const metric of available) metricSelect.add(new Option(metricNames[metric], metric));
+  metricSelect.value = {ner: "f1", next: "top5", pos: "accuracy"}[task];
+  if (!metricSelect.value) metricSelect.selectedIndex = 0;
+  const shares = {score: element("button"), remaining: element("button")};
+
+  for (const [key, button] of Object.entries(shares)) {
+    button.type = "button";
+    button.dataset.share = key;
+    button.addEventListener("pointerenter", () => waffle.dataset.focus = key);
+    button.addEventListener("pointerleave", () => waffle.dataset.focus = "");
+    button.addEventListener("focus", () => waffle.dataset.focus = key);
+    button.addEventListener("blur", () => waffle.dataset.focus = "");
+  }
+
+  function showShare() {
+    const metric = metricSelect.value;
+    const score = metrics[metric];
+    shares.score.textContent = `${metricNames[metric]} · ${formatProbability(score)}`;
+    shares.remaining.textContent = `Remaining to 100% · ${formatProbability(1 - score)}`;
+    waffle.replaceChildren();
+    for (let index = 0; index < 100; index++) {
+      const cell = element("span");
+      cell.dataset.share = index < Math.round(score * 100) ? "score" : "remaining";
+      waffle.append(cell);
+    }
+  }
+
+  metricSelect.addEventListener("change", showShare);
+  legend.append(metricSelect, shares.score, shares.remaining);
+  panel.append(waffle, legend);
+  showShare();
+  return panel;
+}
+
+function renderKeyboard() {
+  const keys = "अ आ इ ई उ ऊ ए ऐ ओ औ क ख ग घ च ज ट ड त द न प ब म य र ल व श स ह ा ि ी ु ू े ै ो ौ ् ं ँ ।".split(" ");
+  const keyboard = $("#keys");
+  for (const key of [...keys, " "]) {
+    const button = element("button", key === " " ? "␣" : key, "glass-key");
+    button.type = "button";
+    button.lang = "hi";
+    button.setAttribute("aria-label", key === " " ? "Space" : key);
+    button.addEventListener("pointerdown", (event) => {
+      if (document.activeElement === input) event.preventDefault();
+    });
+    button.addEventListener("pointermove", (event) => {
+      const bounds = button.getBoundingClientRect();
+      button.style.setProperty("--x", `${event.clientX - bounds.left}px`);
+      button.style.setProperty("--y", `${event.clientY - bounds.top}px`);
+    });
+    button.addEventListener("click", () => {
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      if (input.value.length - (end - start) + key.length > input.maxLength) return;
+      input.setRangeText(key, start, end, "end");
+      updateCount();
+      button.querySelector(".key-ripple")?.remove();
+      const ripple = element("span", undefined, "key-ripple");
+      ripple.setAttribute("aria-hidden", "true");
+      ripple.addEventListener("animationend", () => ripple.remove());
+      button.append(ripple);
+    });
+    keyboard.append(button);
+  }
+}
+
 function renderEvaluation() {
   const report = catalog[task]?.find((item) => item.id === selection.value)?.report;
   $("#evaluation-model").textContent = names[selection.value] || "";
@@ -78,7 +156,7 @@ function renderEvaluation() {
     item.append(element("strong", metric === "perplexity" ? value.toFixed(2) : formatProbability(value)));
     metrics.append(item);
   }
-  panel.append(metrics);
+  panel.append(metrics, renderWaffle(report.metrics));
   const definition = {
     ner: "Exact-match entity spans and types. Dates use a separate pattern and are excluded from these model scores.",
     next: "Scores use the full model vocabulary, including punctuation and the unknown-word class.",
@@ -90,7 +168,7 @@ function renderEvaluation() {
 function selectTask(nextTask) {
   pending?.abort();
   pending = undefined;
-  drafts[task] = input.value || drafts[task];
+  drafts[task] = input.value;
   task = nextTask;
   input.value = drafts[task];
   for (const button of taskButtons) button.setAttribute("aria-pressed", String(button.dataset.task === task));
@@ -225,7 +303,13 @@ async function analyze() {
   }
 }
 
-for (const button of taskButtons) button.addEventListener("click", () => selectTask(button.dataset.task));
+for (const button of taskButtons) {
+  button.addEventListener("click", () => {
+    selectTask(button.dataset.task);
+    $("#workspace").scrollIntoView({block: "start"});
+  });
+}
+renderKeyboard();
 $("#editor").addEventListener("submit", (event) => {
   event.preventDefault();
   analyze();

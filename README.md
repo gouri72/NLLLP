@@ -46,7 +46,7 @@ akshar -m uvicorn app:app --host 127.0.0.1 --port 8000
 
 ### Open and use the app
 
-Keep Uvicorn running and open [the studio](http://127.0.0.1:8000). FastAPI serves the frontend and the inference API on the same port. Choose **Entity recognition**, **Next-word prediction**, or **POS tagging**, then select a model and click **Analyze**. Expand **Model evaluation** to see the selected model's test scores. Use **Ctrl+C** in the server terminal to stop it.
+Keep Uvicorn running and open [the studio](http://127.0.0.1:8000). FastAPI serves the frontend and the inference API on the same port. Choose **Entity recognition**, **Next-word prediction**, or **POS tagging**, then select a model and click **Analyze**. Open **Hindi keyboard** to insert Devanagari characters directly into the editor. **Model evaluation** shows test scores for the selected model. Choose a percentage metric and hover over or focus a legend item to highlight its share in the waffle chart. Use **Ctrl+C** in the server terminal to stop it.
 
 The bundled CRF, N-gram, LSTM, GRU, and BiLSTM checkpoints run locally once dependencies are installed. IndicBERT v2, MuRIL, and multilingual BERT need internet on first use to download their base encoders if the files are missing from the Hugging Face cache. No API key is required.
 

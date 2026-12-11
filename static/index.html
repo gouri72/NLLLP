@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f8f5ec" />
+    <meta name="theme-color" content="#13121b" />
     <title>Akshar — Hindi NLP Studio</title>
     <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/gallery.css" />
     <script src="/studio.js" defer></script>
   </head>
   <body>
@@ -20,45 +21,47 @@
     </header>
     <main class="shell">
       <section class="hero" aria-labelledby="title">
-        <div>
-          <p class="eyebrow"><span></span> हिंदी भाषा प्रयोगशाला</p>
-          <h1 id="title">Hindi, word<br />by <em>word.</em></h1>
-          <p class="intro">
-            Find the names in a sentence, see how its grammar works, or predict
-            what comes next.
-          </p>
+        <div class="hero-copy">
+          <p class="eyebrow" lang="hi"><span></span> हिंदी भाषा प्रयोगशाला</p>
+          <h1 id="title">A closer look<br />at <em>Hindi.</em></h1>
+          <p class="intro">Uncover the names and grammar in a sentence, or write it one predicted word at a time.</p>
+          <a class="launch" href="#workspace">Open the studio <span aria-hidden="true">↘</span></a>
         </div>
-        <div class="art" aria-hidden="true">
-          <span class="art-grid"></span><span class="orbit one"></span
-          ><span class="orbit two"></span>
-          <span class="letter" lang="hi">अ</span><span class="spark">✦</span
-          ><span class="art-label" lang="hi">शब्द • भाषा • अर्थ</span>
+        <div class="gallery" aria-hidden="true">
+          <div class="prints">
+            <div class="print print-amber"><span>NEXT WORD</span><b lang="hi">आगे</b></div>
+            <div class="print print-lilac"><span>DEVANAGARI</span><b lang="hi">अ</b></div>
+            <div class="print print-blue"><span>SYNTAX</span><b lang="hi">वाक्य</b></div>
+            <div class="print print-rose"><span>ENTITIES</span><b lang="hi">नाम</b></div>
+            <div class="print print-green"><span>MEANING</span><b lang="hi">अर्थ</b></div>
+            <div class="print print-ink"><span>HINDI STUDIO</span><b lang="hi">शब्द</b></div>
+          </div>
         </div>
       </section>
       <nav class="tasks" aria-label="Analysis task">
         <button type="button" data-task="ner" aria-pressed="true">
-          <span class="task-icon">◇</span
+          <span class="task-icon" aria-hidden="true">◇</span
           ><span
             ><strong>Entity recognition</strong
             ><small>People, places & organizations</small></span
           >
         </button>
         <button type="button" data-task="next" aria-pressed="false">
-          <span class="task-icon">↗</span
+          <span class="task-icon" aria-hidden="true">↗︎</span
           ><span
             ><strong>Next-word prediction</strong
             ><small>Five candidate continuations</small></span
           >
         </button>
         <button type="button" data-task="pos" aria-pressed="false">
-          <span class="task-icon">≋</span
+          <span class="task-icon" aria-hidden="true">≋</span
           ><span
             ><strong>POS tagging</strong
             ><small>Grammar labels for each token</small></span
           >
         </button>
       </nav>
-      <div class="workspace">
+      <div class="workspace" id="workspace">
         <form class="card editor" id="editor">
           <div class="card-head">
             <h2><label for="input">Hindi text</label></h2>
@@ -72,6 +75,10 @@
             aria-describedby="count"
             placeholder="यहाँ हिंदी लिखें…"
           ></textarea>
+          <details class="keyboard">
+            <summary>Hindi keyboard</summary>
+            <div class="keys" id="keys" role="group" aria-label="Hindi keyboard"></div>
+          </details>
           <div class="examples">
             <span>Try an example</span>
             <div id="examples"></div>
@@ -94,7 +101,7 @@
           <div id="result" aria-live="polite"></div>
         </section>
       </div>
-      <details class="card evaluation">
+      <details class="card evaluation" open>
         <summary>Model evaluation <span id="evaluation-model"></span></summary>
         <div id="evaluation"></div>
       </details>

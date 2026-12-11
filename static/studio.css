@@ -193,59 +193,6 @@ h1 em {
   line-height: 1.55;
   margin: 20px 0 0;
 }
-.art {
-  height: 300px;
-  border-radius: 23px;
-  background: #24271e;
-  display: grid;
-  place-items: center;
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-.art-grid {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(#e6d49f15 1px, transparent 1px),
-    linear-gradient(90deg, #e6d49f15 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: radial-gradient(ellipse, #000, transparent 80%);
-}
-.orbit {
-  position: absolute;
-  width: 205px;
-  height: 205px;
-  border: 1px solid #dabc7959;
-  border-radius: 50%;
-}
-.orbit.two {
-  width: 275px;
-  height: 118px;
-  transform: rotate(-28deg);
-  border-style: dashed;
-}
-.letter {
-  color: var(--yellow);
-  font-size: 155px;
-  line-height: 1;
-  transform: translateY(12px);
-  font-weight: 600;
-}
-.spark {
-  position: absolute;
-  top: 18%;
-  right: 23%;
-  color: var(--yellow);
-  font-size: 29px;
-}
-.art-label {
-  position: absolute;
-  bottom: 18px;
-  left: 21px;
-  color: #f4e4bd;
-  font-size: 13px;
-}
 .tasks {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -534,20 +481,6 @@ footer {
   .hero {
     gap: 14px;
   }
-  .art {
-    height: 220px;
-  }
-  .orbit.one {
-    width: 140px;
-    height: 140px;
-  }
-  .orbit.two {
-    width: 165px;
-    height: 90px;
-  }
-  .letter {
-    font-size: 108px;
-  }
   .tasks button {
     padding: 8px;
     gap: 6px;
@@ -565,18 +498,6 @@ footer {
 @media (max-width: 450px) {
   .hero {
     grid-template-columns: 1fr;
-  }
-  .art {
-    height: 132px;
-  }
-  .art-label {
-    bottom: 10px;
-  }
-  .letter {
-    font-size: 84px;
-  }
-  .spark {
-    top: 12%;
   }
   .task-icon {
     display: none;
