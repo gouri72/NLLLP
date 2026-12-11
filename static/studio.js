@@ -37,6 +37,12 @@ const selection = $("#model");
 const run = $("#run");
 const result = $("#result");
 const status = $("#status");
+const setStatus = (text, state = "") => {
+  status.dataset.state = state;
+  const label = status.querySelector(".status-text");
+  if (label) label.textContent = text;
+  else status.textContent = text;
+};
 const taskButtons = [...document.querySelectorAll("[data-task]")];
 const drafts = Object.fromEntries(Object.entries(examples).map(([key, items]) => [key, items[0][1]]));
 const presets = {};
@@ -111,7 +117,7 @@ function renderKeyboard() {
   const keys = "अ आ इ ई उ ऊ ए ऐ ओ औ क ख ग घ च ज ट ड त द न प ब म य र ल व श स ह ा ि ी ु ू े ै ो ौ ् ं ँ ।".split(" ");
   const keyboard = $("#keys");
   for (const key of [...keys, " "]) {
-    const button = element("button", key === " " ? "␣" : key, "glass-key");
+    const button = element("button", key === " " ? "␣" : key, key === " " ? "glass-key key-space" : "glass-key");
     button.type = "button";
     button.lang = "hi";
     button.setAttribute("aria-label", key === " " ? "Space" : key);
@@ -145,10 +151,16 @@ function renderEvaluation() {
   const panel = $("#evaluation");
   panel.replaceChildren();
   if (!report) {
-    panel.append(element("p", "Evaluation appears here after the selected model is trained."));
+    panel.append(element("p", "Evaluation appears here after the selected model is trained.", "placeholder"));
     return;
   }
-  panel.append(element("p", `${report.dataset} · ${report.train_sentences.toLocaleString()} training sentences · ${report.test_sentences.toLocaleString()} test sentences`));
+  const meta = element("div", undefined, "eval-meta");
+  meta.append(
+    element("span", report.dataset),
+    element("span", `${report.train_sentences.toLocaleString()} training sentences`),
+    element("span", `${report.test_sentences.toLocaleString()} test sentences`)
+  );
+  panel.append(meta);
   const metrics = element("div", undefined, "metrics");
   for (const [metric, value] of Object.entries(report.metrics)) {
     if (!metricNames[metric]) continue;
@@ -162,7 +174,7 @@ function renderEvaluation() {
     next: "Scores use the full model vocabulary, including punctuation and the unknown-word class.",
     pos: "Token accuracy and macro-averaged precision, recall, and F1 across POS labels.",
   };
-  panel.append(element("p", definition[task]));
+  panel.append(element("p", definition[task], "eval-note"));
 }
 
 function selectTask(nextTask) {
@@ -171,7 +183,12 @@ function selectTask(nextTask) {
   drafts[task] = input.value;
   task = nextTask;
   input.value = drafts[task];
-  for (const button of taskButtons) button.setAttribute("aria-pressed", String(button.dataset.task === task));
+  for (const button of taskButtons) {
+    const active = button.dataset.task === task;
+    button.setAttribute("aria-pressed", String(active));
+    const pill = button.querySelector(".task-pill");
+    if (pill) pill.textContent = active ? "Active" : "Select";
+  }
   const examplesContainer = $("#examples");
   examplesContainer.replaceChildren();
   for (const [label, text] of examples[task]) {
@@ -197,7 +214,7 @@ function selectTask(nextTask) {
   updateCount();
   if (selection.value) analyze();
   else {
-    status.textContent = "Setup needed";
+    setStatus("Setup needed", "error");
     result.replaceChildren(element("p", "Train a model for this task using the project setup instructions.", "placeholder"));
   }
 }
@@ -234,7 +251,7 @@ function showEntities(data) {
     const label = entityNames[span.kind] + (span.source === "model" ? "" : " · pattern");
     list.append(badge(span.text, label, span.kind));
   }
-  result.append(list);
+  result.append(element("p", "Detected entities", "result-subheading"), list);
 }
 
 function showPOS(data) {
@@ -246,27 +263,42 @@ function showPOS(data) {
     item.querySelector("small").textContent = posNames[tag] || tag;
     list.append(item);
   }
-  result.append(list);
+  result.append(element("p", "Token tags", "result-subheading"), list);
 }
 
 function showPredictions(data) {
-  for (const {word, probability} of data.predictions) {
+  if (!data.predictions.length) {
+    result.append(element("p", "No word suggestions available for this context.", "placeholder"));
+    return;
+  }
+  result.append(element("p", "Click a candidate word to append it to your text.", "prediction-hint"));
+  const list = element("div", undefined, "predictions-list");
+  data.predictions.forEach(({word, probability}, index) => {
     const row = element("div", undefined, "prediction");
+    const rank = element("span", String(index + 1), "pred-rank");
+    rank.setAttribute("aria-hidden", "true");
     const button = element("button", word);
+    button.type = "button";
     button.lang = "hi";
     button.title = "Append to text";
     button.addEventListener("click", () => {
       input.value = `${input.value.trimEnd()} ${word}`.slice(0, input.maxLength);
+      updateCount();
       analyze();
     });
-    const meter = element("meter");
-    meter.min = 0;
-    meter.max = 1;
-    meter.value = probability;
-    meter.setAttribute("aria-label", `Probability for ${word}`);
-    row.append(button, meter, element("span", formatProbability(probability)));
-    result.append(row);
-  }
+    const track = element("div", undefined, "pred-track");
+    track.setAttribute("role", "progressbar");
+    track.setAttribute("aria-label", `Probability for ${word}`);
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", "100");
+    track.setAttribute("aria-valuenow", String(Math.round(probability * 100)));
+    const fill = element("span", undefined, "pred-fill");
+    fill.style.width = `${Math.max(2, Math.min(100, probability * 100))}%`;
+    track.append(fill);
+    row.append(rank, button, track, element("span", formatProbability(probability), "pred-score"));
+    list.append(row);
+  });
+  result.append(list);
 }
 
 async function analyze() {
@@ -274,7 +306,7 @@ async function analyze() {
   pending?.abort();
   const controller = new AbortController();
   pending = controller;
-  status.textContent = "Analyzing…";
+  setStatus("Analyzing…", "busy");
   result.replaceChildren();
   updateCount();
   try {
@@ -290,10 +322,10 @@ async function analyze() {
     if (task === "ner") showEntities(data);
     else if (task === "pos") showPOS(data);
     else showPredictions(data);
-    status.textContent = task === "ner" ? `${data.entities.length} found` : task === "pos" ? `${data.words.length} tokens` : "Click a word to append it";
+    setStatus(task === "ner" ? `${data.entities.length} found` : task === "pos" ? `${data.words.length} tokens` : `${data.predictions.length} suggestions`, "ready");
   } catch (error) {
     if (pending !== controller) return;
-    status.textContent = "Analysis unavailable";
+    setStatus("Analysis unavailable", "error");
     result.append(element("p", error.message, "placeholder"));
   } finally {
     if (pending === controller) {
@@ -315,6 +347,15 @@ $("#editor").addEventListener("submit", (event) => {
   analyze();
 });
 input.addEventListener("input", updateCount);
+$("#clear-input")?.addEventListener("click", () => {
+  pending?.abort();
+  pending = undefined;
+  input.value = "";
+  updateCount();
+  setStatus("Ready");
+  result.replaceChildren(element("p", "Enter or select a Hindi sentence to inspect the output.", "placeholder"));
+  input.focus();
+});
 selection.addEventListener("change", () => {
   presets[task] = selection.value;
   renderEvaluation();
@@ -332,6 +373,6 @@ fetch("/api/models")
     selectTask(task);
   })
   .catch((error) => {
-    status.textContent = "Setup needed";
+    setStatus("Setup needed", "error");
     result.append(element("p", error.message, "placeholder"));
   });
